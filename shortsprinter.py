@@ -59,7 +59,9 @@ def make_srt(script, duration, out_srt):
 
 def render(topic, voice_mp3, srt, out_mp4, bg_video=None):
     dur = probe_duration(voice_mp3)
-    title = topic.replace("'", "").replace(":", " -")[:60]
+    title = topic[:60]
+    for ch in "\\':%[],;=":
+        title = title.replace(ch, "\\" + ch)
     if bg_video:
         inputs = ["-stream_loop","-1","-i",bg_video,"-i",str(voice_mp3)]
         base = "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[bg]"
@@ -87,6 +89,11 @@ def main():
     a = p.parse_args()
     script = Path(a.script).read_text().strip() if a.script else (
         llm_script(a.topic) if a.llm else template_script(a.topic))
+    if not script:
+        sys.exit("Script is empty - give a topic or a non-empty --script file")
+    import shutil as _sh
+    if not _sh.which("ffmpeg") or not _sh.which("ffprobe"):
+        sys.exit("ffmpeg/ffprobe not found. Install ffmpeg first: https://ffmpeg.org/download.html")
     print("Script:", script)
     work = Path("work"); work.mkdir(exist_ok=True)
     if a.voice_file:
